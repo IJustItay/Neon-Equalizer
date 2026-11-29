@@ -342,8 +342,28 @@
       </div>
       <div id="graphic-eq-container" class="graphic-eq-container"></div>
       </div>
+      <!--── XFeed section ────────────────────────────────────────-->
+      <div class="eq-mode-bar">
+        <div class="eq-mode-copy">
+            <span class="eq-mode-title">Crossfeed</span>
+            <span class="eq-mode-desc">Choose Jan Meier or Chu Moy for headphone crossfeed.</span>
+        </div>
+      </div>
+      <div class="panel-toolbar crossfeed-bar" aria-label="Headphone crossfeed">
+        <label class="toggle-label" title="Apply immediately to Equalizer APO">
+          <input type="checkbox" id="crossfeed-enabled">
+          <span class="toggle-switch"></span>
+          <span>Jan Meier</span>
+        </label>
+        <label class="toggle-label" title="Apply immediately to Equalizer APO">
+          <input type="checkbox" id="crossfeed-chu-enabled">
+          <span class="toggle-switch"></span>
+          <span>Chu Moy</span>
+        </label>
+        <label>Frequency <input type="number" id="crossfeed-frequency" class="filter-input" min="300" max="1500" step="10" value="650"> Hz</label>
+        <label>Feed attenuation <input type="number" id="crossfeed-attenuation" class="filter-input" min="0" max="30" step="0.5" value="9.5"> dB</label>
+      </div>
     </div>
-
     <!-- ── AutoEQ & Headphones ────────────────────────────────── -->
     <div class="panel" id="panel-autoeq">
       <!-- Target Picker strip — show target without applying as EQ -->
@@ -917,7 +937,7 @@
           <label class="toggle-label" style="margin-top:10px;">
             <input type="checkbox" id="effect-crossfeed-enabled">
             <span class="toggle-switch"></span>
-            Headphone Crossfeed (Chu Moy)
+            Headphone Stereo Blend (legacy)
           </label>
         </div>
 

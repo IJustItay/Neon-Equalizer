@@ -1,3 +1,5 @@
+import { normalizeCrossfeed, serializeCrossfeed } from '../dsp/crossfeed.js';
+
 /**
  * Equalizer APO Configuration Serializer
  * Converts structured data back to config.txt format
@@ -48,6 +50,12 @@ export function serializeConfig(config) {
   if (config.stage && config.stage !== 'post-mix') {
     lines.push(`Stage: ${config.stage}`);
     lines.push('');
+  }
+
+  // Crossfeed precedes the normal EQ chain, as in the supplied Peace example.
+  const crossfeed = normalizeCrossfeed(config.crossfeed);
+  if (crossfeed.enabled || crossfeed.frequency !== 650 || crossfeed.attenuation !== 9.5 || crossfeed.chuFrequency !== 700 || crossfeed.chuAttenuation !== 6) {
+    lines.push(...serializeCrossfeed(crossfeed), '');
   }
 
   // Channel — only emit top-level directive when no per-filter channel groups are needed
@@ -310,6 +318,7 @@ export function createDefaultConfig() {
     channels: 'all',
     stage: 'post-mix',
     preamp: 0,
+    crossfeed: normalizeCrossfeed(),
     filters: [],
     graphicEQ: null,
     convolution: null,
