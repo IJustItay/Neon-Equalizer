@@ -1,4 +1,4 @@
-import { normalizeCrossfeed } from './dsp/crossfeed.js';
+import { normalizeCrossfeed, setCrossfeedMode } from './dsp/crossfeed.js';
 /**
  * Neon Equalizer - Main Application v2
  * Redesigned UI: 5-tab top navigation, fixed AutoEQ, Squiglink integration
@@ -2350,22 +2350,30 @@ function initExternalLinks() {
 // ═══════════════════════════════════════════════════════════
 function syncCrossfeedControls() {
   const cf = normalizeCrossfeed(appState.config.crossfeed);
-  document.getElementById('crossfeed-enabled').checked = cf.enabled;
+  document.getElementById('crossfeed-enabled').checked = cf.mode === 'meier';
+  document.getElementById('crossfeed-chu-enabled').checked = cf.mode === 'chu';
   const frequency = document.getElementById('crossfeed-frequency');
   const attenuation = document.getElementById('crossfeed-attenuation');
-  frequency.value = cf.frequency;
-  attenuation.value = cf.attenuation;
+  frequency.value = cf.mode === 'chu' ? cf.chuFrequency : cf.frequency;
+  attenuation.value = cf.mode === 'chu' ? cf.chuAttenuation : cf.attenuation;
   frequency.disabled = attenuation.disabled = !cf.enabled;
 }
 
 function initCrossfeed() {
   const enabled = document.getElementById('crossfeed-enabled');
+  const chuEnabled = document.getElementById('crossfeed-chu-enabled');
   const frequency = document.getElementById('crossfeed-frequency');
   const attenuation = document.getElementById('crossfeed-attenuation');
-  async function apply() {
+  async function apply(event) {
     pushUndo();
-    appState.config.crossfeed = normalizeCrossfeed({ enabled: enabled.checked,
-      frequency: frequency.valueAsNumber, attenuation: attenuation.valueAsNumber });
+    const cf = normalizeCrossfeed(appState.config.crossfeed);
+    if (event.target === enabled || event.target === chuEnabled) {
+      appState.config.crossfeed = setCrossfeedMode(cf, event.target === enabled ? 'meier' : 'chu', event.target.checked);
+    } else {
+      appState.config.crossfeed = normalizeCrossfeed({ ...cf, ...(cf.mode === 'chu'
+        ? { chuFrequency: frequency.valueAsNumber, chuAttenuation: attenuation.valueAsNumber }
+        : { frequency: frequency.valueAsNumber, attenuation: attenuation.valueAsNumber }) });
+    }
     syncCrossfeedControls();
     markDirty();
     if (autoApplyTimer) { clearTimeout(autoApplyTimer); autoApplyTimer = null; }
@@ -2375,7 +2383,7 @@ function initCrossfeed() {
       showToast(`Crossfeed save failed: ${err.message}`, 'error');
     }
   }
-  for (const el of [enabled, frequency, attenuation]) el.addEventListener('change', apply);
+  for (const el of [enabled, chuEnabled, frequency, attenuation]) el.addEventListener('change', apply);
   syncCrossfeedControls();
 }
 
@@ -3099,6 +3107,7 @@ function createEQSnapshot(mode, label = '') {
     name: label || `${modeLabel(mode)} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     createdAt: now.toISOString(),
     preamp: appState.config.preamp || 0,
+    crossfeed: normalizeCrossfeed(appState.config.crossfeed),
     filters: isGraphic ? null : JSON.parse(JSON.stringify(appState.config.filters || [])),
     graphicEQ: isGraphic ? JSON.parse(JSON.stringify(graphicEQ?.getConfig?.() || appState.config.graphicEQ || null)) : null
   };
@@ -3179,6 +3188,7 @@ function applyEQSnapshot(mode, snapshot, options = {}) {
   pushUndo();
   const nextConfig = snapshotCurrentConfig();
   nextConfig.preamp = snapshot.preamp ?? nextConfig.preamp;
+  if (snapshot.crossfeed) nextConfig.crossfeed = normalizeCrossfeed(snapshot.crossfeed);
   if (mode === 'graphic') {
     nextConfig.graphicEQ = snapshot.graphicEQ ? JSON.parse(JSON.stringify(snapshot.graphicEQ)) : null;
   } else {

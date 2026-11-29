@@ -54,7 +54,7 @@ export function serializeConfig(config) {
 
   // Crossfeed precedes the normal EQ chain, as in the supplied Peace example.
   const crossfeed = normalizeCrossfeed(config.crossfeed);
-  if (crossfeed.enabled || crossfeed.frequency !== 650 || crossfeed.attenuation !== 9.5) {
+  if (crossfeed.enabled || crossfeed.frequency !== 650 || crossfeed.attenuation !== 9.5 || crossfeed.chuFrequency !== 700 || crossfeed.chuAttenuation !== 6) {
     lines.push(...serializeCrossfeed(crossfeed), '');
   }
 
