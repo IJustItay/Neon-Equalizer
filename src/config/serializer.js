@@ -243,7 +243,7 @@ function serializeFilter(filter, num) {
 
   // Q or BW
   if (filter.q !== null && filter.q !== undefined) {
-    parts.push(`Q ${filter.q.toFixed(3)}`);
+    parts.push(`Q ${(Math.abs(filter.q - Number(filter.q.toFixed(3))) > 1e-9 ? String(Number(filter.q.toFixed(9))) : filter.q.toFixed(3))}`);
   } else if (filter.bw !== null && filter.bw !== undefined) {
     parts.push(`BW Oct ${filter.bw.toFixed(3)}`);
   }

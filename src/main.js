@@ -3,6 +3,7 @@
  * Redesigned UI: 5-tab top navigation, fixed AutoEQ, Squiglink integration
  */
 
+import { parsePeaceProfile } from './config/peaceImport.js';
 import { parseConfig, generateFilterColors } from './config/parser.js';
 import { serializeConfig, createDefaultConfig } from './config/serializer.js';
 import { FrequencyGraph } from './components/frequencyGraph.js';
@@ -2569,6 +2570,37 @@ async function importGraphicEQResponse() {
   showToast(`Imported ${bands.length} Graphic EQ point${bands.length === 1 ? '' : 's'}`, 'success');
 }
 
+async function importPeaceProfiles() {
+  if (!window.apoAPI) return showToast('Peace import requires the desktop app', 'warning');
+  try {
+    const files = await window.apoAPI.selectFile({ multiple: true, filters: [{ name: 'Peace profiles', extensions: ['peace'] }] });
+    if (!files) return;
+    let count = 0;
+    const notes = [];
+    for (const file of files) {
+      const filename = file.split(/[\\/]/).pop();
+      try {
+        if (!/\.peace$/i.test(filename)) throw new Error('Expected a .peace file');
+        const result = await window.apoAPI.readConfig(file);
+        if (result.error) throw new Error(result.error);
+        const { config, warnings } = parsePeaceProfile(result.content);
+        const base = filename.replace(/\.peace$/i, '').trim() || 'Peace profile';
+        let name = base;
+        for (let i = 2; Profiles.getProfile(name); i++) name = `${base} (${i})`;
+        Profiles.saveProfile(Profiles.createProfile(name, config, {}, { eqMode: 'parametric' }));
+        if (!Profiles.getProfile(name)) throw new Error('Profile could not be saved');
+        count++;
+        if (warnings.length) notes.push(`${filename}: ${warnings.join('; ')}`);
+      } catch (error) { notes.push(`${filename}: ${error.message}`); }
+    }
+    loadPresetsList();
+    renderQuickPresetSelect();
+    const status = document.getElementById('peace-import-status');
+    if (status) status.textContent = [`Imported ${count} of ${files.length} profile(s).`, ...notes].join('\n');
+    showToast(`Imported ${count} of ${files.length} Peace profiles`, notes.length ? 'warning' : 'success');
+  } catch (error) { showToast(`Peace import failed: ${error.message}`, 'error'); }
+}
+
 async function importAdvancedEQ(kind) {
   if (!window.apoAPI) {
     showToast('EQ import requires the desktop app', 'warning');
@@ -2973,6 +3005,7 @@ function loadQuickPreset(name) {
   if (!profile?.eq) return;
   pushUndo();
   applyConfigObject(profile.eq);
+  showEQMode(profile.eqMode);
 
   const applied = Profiles.applySettings(profile.settings || {});
   if (applied.includes('autoSaveApo')) syncAutoSaveApoToggle();
@@ -4399,6 +4432,7 @@ function initAdvancedPanel() {
     }
   });
 
+  document.getElementById('btn-import-peace')?.addEventListener('click', importPeaceProfiles);
   document.getElementById('btn-import-squig-eq')?.addEventListener('click', () => importAdvancedEQ('squig'));
   document.getElementById('btn-import-wavelet-eq')?.addEventListener('click', () => importAdvancedEQ('wavelet'));
   document.getElementById('btn-import-jamesdsp-eq')?.addEventListener('click', () => importAdvancedEQ('squig'));
