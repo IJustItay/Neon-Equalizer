@@ -342,6 +342,24 @@
       </div>
       <div id="graphic-eq-container" class="graphic-eq-container"></div>
       </div>
+      <!--── Balance on EQ tab ────────────────────────────────── -->
+      <div class="eq-mode-bar balance-bar">
+        <div class="eq-mode-copy">
+          <span class="eq-mode-title">Balance</span>
+          <span class="eq-mode-desc">Adjust the left/right output level.</span>
+        </div>
+        <div class="balance-control" aria-label="Stereo balance">
+          <div class="balance-heading">
+            <span id="effect-balance-val">Center</span>
+            <button type="button" class="btn-ghost balance-reset" id="btn-reset-balance" title="Center balance" aria-label="Center balance">↺</button>
+          </div>
+          <div class="balance-track">
+            <span>L</span>
+            <input type="range" class="mini-slider" id="effect-balance" aria-label="Stereo balance in dB" min="-12" max="12" step="0.5" value="0">
+            <span>R</span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ── AutoEQ & Headphones ────────────────────────────────── -->
@@ -897,7 +915,7 @@
           <div class="tool-card-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>
             <span>Audio Effects</span>
-            <button class="btn-ghost danger-soft tool-header-action" id="btn-reset-effects" title="Reset bass, treble, balance, and crossfeed">Reset</button>
+            <button class="btn-ghost danger-soft tool-header-action" id="btn-reset-effects" title="Reset bass, treble, and crossfeed">Reset</button>
           </div>
           <div class="effect-row">
             <span>Bass</span>
@@ -908,11 +926,6 @@
             <span>Treble</span>
             <input type="range" class="mini-slider" id="effect-treble" min="-20" max="20" step="0.5" value="0">
             <span class="effect-val" id="effect-treble-val">0 dB</span>
-          </div>
-          <div class="effect-row">
-            <span>Balance</span>
-            <input type="range" class="mini-slider" id="effect-balance" min="-100" max="100" step="1" value="0">
-            <span class="effect-val" id="effect-balance-val">Center</span>
           </div>
           <label class="toggle-label" style="margin-top:10px;">
             <input type="checkbox" id="effect-crossfeed-enabled">

@@ -3,6 +3,8 @@
  * Converts structured data back to config.txt format
  */
 
+import { balanceLines } from '../dsp/balance.js';
+
 /**
  * Comments this serializer generates itself. The parser skips them on load so
  * they are regenerated (not duplicated) on every save; user comments are kept.
@@ -221,6 +223,10 @@ export function serializeConfig(config) {
     lines.push('');
   }
 
+  // Output balance follows all other serialized DSP and routing.
+  const balance = balanceLines(config.balance);
+  if (balance.length) lines.push(...balance, '');
+
   return lines.join('\n');
 }
 
@@ -310,6 +316,7 @@ export function createDefaultConfig() {
     channels: 'all',
     stage: 'post-mix',
     preamp: 0,
+    balance: 0,
     filters: [],
     graphicEQ: null,
     convolution: null,

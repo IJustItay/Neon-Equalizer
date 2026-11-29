@@ -3797,3 +3797,11 @@ body.help-mode [data-help] {
 [data-theme="light"] .device-manager { background: #ffffff; }
 [data-theme="light"] .device-row { background: #f5f8fc; }
 [data-theme="light"] .device-row.is-current { background: #eaf4fb; }
+
+/* Main EQ balance control */
+.balance-control { width: 230px; max-width: 100%; margin-left: auto; display: flex; flex-direction: column; gap: 3px; }
+.balance-heading { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 11px; color: var(--text-muted); }
+.balance-heading #effect-balance-val { font-family: var(--font-mono); color: var(--cyan); }
+.balance-reset { padding: 0 5px; font-size: 15px; line-height: 18px; }
+.balance-track { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 11px; }
+.balance-track .mini-slider { min-width: 0; margin: 0; }
