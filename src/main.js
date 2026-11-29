@@ -1,3 +1,4 @@
+import { normalizeCrossfeed } from './dsp/crossfeed.js';
 /**
  * Neon Equalizer - Main Application v2
  * Redesigned UI: 5-tab top navigation, fixed AutoEQ, Squiglink integration
@@ -575,6 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTopBar();
   initWindowControls();
   initParametricEQ();
+  initCrossfeed();
   initGraphicEQ();
   initEQModeSelector();
   initQuickPresets();
@@ -2346,6 +2348,37 @@ function initExternalLinks() {
 // ═══════════════════════════════════════════════════════════
 // PARAMETRIC EQ
 // ═══════════════════════════════════════════════════════════
+function syncCrossfeedControls() {
+  const cf = normalizeCrossfeed(appState.config.crossfeed);
+  document.getElementById('crossfeed-enabled').checked = cf.enabled;
+  const frequency = document.getElementById('crossfeed-frequency');
+  const attenuation = document.getElementById('crossfeed-attenuation');
+  frequency.value = cf.frequency;
+  attenuation.value = cf.attenuation;
+  frequency.disabled = attenuation.disabled = !cf.enabled;
+}
+
+function initCrossfeed() {
+  const enabled = document.getElementById('crossfeed-enabled');
+  const frequency = document.getElementById('crossfeed-frequency');
+  const attenuation = document.getElementById('crossfeed-attenuation');
+  async function apply() {
+    pushUndo();
+    appState.config.crossfeed = normalizeCrossfeed({ enabled: enabled.checked,
+      frequency: frequency.valueAsNumber, attenuation: attenuation.valueAsNumber });
+    syncCrossfeedControls();
+    markDirty();
+    if (autoApplyTimer) { clearTimeout(autoApplyTimer); autoApplyTimer = null; }
+    try {
+      await saveConfig({ skipUndo: true });
+    } catch (err) {
+      showToast(`Crossfeed save failed: ${err.message}`, 'error');
+    }
+  }
+  for (const el of [enabled, frequency, attenuation]) el.addEventListener('change', apply);
+  syncCrossfeedControls();
+}
+
 function initParametricEQ() {
   const filterList = document.getElementById('filter-list');
   parametricEQ = new ParametricEQ(filterList, (filters) => {
@@ -4584,6 +4617,7 @@ function applyConfigObject(config, rawText = null) {
     btn.classList.toggle('active', btn.dataset.stage === appState.config.stage);
   });
 
+  syncCrossfeedControls();
   renderIncludes();
   renderCopyRoutes();
   renderDelays();
@@ -4636,6 +4670,8 @@ function loadDemoConfig() {
 // ═══════════════════════════════════════════════════════════
 // CONFIG I/O
 // ═══════════════════════════════════════════════════════════
+let configWriteQueue = Promise.resolve();
+
 async function saveConfig(options = {}) {
   const { silent = false, skipUndo = false } = options;
   if (!skipUndo) pushUndo();
@@ -4647,7 +4683,10 @@ async function saveConfig(options = {}) {
   const rawEditor = document.getElementById('raw-config-editor');
   if (rawEditor) rawEditor.value = text;
   if (window.apoAPI) {
-    const result = await window.apoAPI.writeConfig(appState.configPath, text);
+    const targetPath = appState.configPath;
+    const write = configWriteQueue.then(() => window.apoAPI.writeConfig(targetPath, text));
+    configWriteQueue = write.catch(() => {});
+    const result = await write;
     if (result.success) {
       if (result.path) appState.configPath = result.path;
       appState.dirty = false;
@@ -4786,7 +4825,7 @@ const REFRESHERS = {
   },
   [REFRESH.INCLUDES]: () => renderIncludes(),
   [REFRESH.COUNT]: () => updateFilterCount(),
-  [REFRESH.RAW]: () => updateRawConfigEditor(),
+  [REFRESH.RAW]: () => { syncCrossfeedControls(); updateRawConfigEditor(); },
 };
 
 // Scoped dispatcher: refresh('parametric','graph') or refresh('all') / refresh().

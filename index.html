@@ -243,6 +243,16 @@
           </select>
         </label>
       </div>
+      <div class="panel-toolbar crossfeed-bar" aria-label="Headphone crossfeed">
+        <label class="toggle-label" title="Apply immediately to Equalizer APO">
+          <input type="checkbox" id="crossfeed-enabled">
+          <span class="toggle-switch"></span>
+          <span>Jan Meier Crossfeed</span>
+        </label>
+        <label>Frequency <input type="number" id="crossfeed-frequency" class="filter-input" min="300" max="1500" step="10" value="650"> Hz</label>
+        <label>Feed attenuation <input type="number" id="crossfeed-attenuation" class="filter-input" min="0" max="30" step="0.5" value="9.5"> dB</label>
+        <span class="crossfeed-note" title="Allow extra headroom.">APO only · check headroom</span>
+      </div>
       <div class="eq-mode-view active" id="eq-parametric-view">
       <div class="panel-toolbar">
         <select id="filter-preset-select" class="select-sm">

@@ -3,6 +3,7 @@
  * Parses config.txt into structured data objects
  */
 
+import { CROSSFEED_START, CROSSFEED_END, normalizeCrossfeed } from '../dsp/crossfeed.js';
 import { GENERATED_COMMENT_RE } from './serializer.js';
 
 const FILTER_TYPES = [
@@ -28,6 +29,7 @@ export function parseConfig(text) {
     channels: 'all',
     stage: 'post-mix',
     preamp: 0,
+    crossfeed: normalizeCrossfeed(),
     filters: [],
     graphicEQ: null,
     convolution: null,
@@ -54,6 +56,18 @@ export function parseConfig(text) {
 
     // Skip empty lines
     if (!line) continue;
+
+    // Keep generated crossfeed as one ordered DSP block, not individual EQ commands.
+    const crossfeedMatch = line.match(CROSSFEED_START);
+    if (crossfeedMatch) {
+      const end = lines.findIndex((entry, j) => j > i && entry.trim() === CROSSFEED_END);
+      if (end !== -1) {
+        config.crossfeed = normalizeCrossfeed({ enabled: crossfeedMatch[1] === 'on', frequency: Number(crossfeedMatch[2]), attenuation: Number(crossfeedMatch[3]) });
+        config.rawLines.push(...lines.slice(i + 1, end + 1));
+        i = end;
+        continue;
+      }
+    }
 
     // Comments
     if (line.startsWith('#')) {
