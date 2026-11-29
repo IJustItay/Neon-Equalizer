@@ -4,6 +4,7 @@
  */
 
 import { GENERATED_COMMENT_RE } from './serializer.js';
+import { readBalanceBlock } from '../dsp/balance.js';
 
 const FILTER_TYPES = [
   'PK', 'Modal', 'PEQ',
@@ -28,6 +29,7 @@ export function parseConfig(text) {
     channels: 'all',
     stage: 'post-mix',
     preamp: 0,
+    balance: 0,
     filters: [],
     graphicEQ: null,
     convolution: null,
@@ -54,6 +56,14 @@ export function parseConfig(text) {
 
     // Skip empty lines
     if (!line) continue;
+
+    // Balance is a dedicated output stage, not an editable routing entry.
+    const balance = readBalanceBlock(line, lines[i + 1]);
+    if (balance !== null) {
+      config.balance = balance;
+      config.rawLines.push(lines[++i]);
+      continue;
+    }
 
     // Comments
     if (line.startsWith('#')) {
