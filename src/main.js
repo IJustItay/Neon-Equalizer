@@ -568,6 +568,7 @@ async function applyReviewerNormalization(source, options = {}) {
 document.addEventListener('DOMContentLoaded', () => {
   initThemeSystem();
   initZoomSystem();
+  initToolbarLayout();
   initGraphResize();
   initPanelCollapse();
   initGraph();
@@ -606,8 +607,27 @@ function getCurrentUiZoomScale() {
   return Number.isFinite(z) && z > 0 ? z : 1;
 }
 
+function initToolbarLayout() {
+  const topbar = document.querySelector('.topbar');
+  const select = document.getElementById('toolbar-layout-select');
+  if (!topbar || !select) return;
+  const apply = (value) => {
+    const layout = value === 'scroll' ? 'scroll' : 'wrap';
+    topbar.dataset.layout = layout;
+    select.value = layout;
+    topbar.scrollLeft = 0;
+    return layout;
+  };
+  apply(Profiles.getSetting('toolbarLayout'));
+  select.addEventListener('change', () => {
+    Profiles.setSetting('toolbarLayout', apply(select.value));
+  });
+}
+
 function getGraphHMax() {
-  return Math.max(GRAPH_H_MIN + 60, Math.floor(window.innerHeight / getCurrentUiZoomScale()) - 290);
+  const topbar = document.querySelector('.topbar');
+  const extraTopbarHeight = Math.max(0, (topbar?.offsetHeight || 50) - 50);
+  return Math.max(GRAPH_H_MIN + 60, Math.floor(window.innerHeight / getCurrentUiZoomScale()) - 290 - extraTopbarHeight);
 }
 
 function applyGraphHeight(container, h) {
@@ -630,6 +650,15 @@ function initGraphResize() {
     const clamped = applyGraphHeight(container, current);
     localStorage.setItem(GRAPH_H_KEY, clamped);
   }, { passive: true });
+
+  // The toolbar may wrap after device/status text or UI zoom changes.
+  const topbar = document.querySelector('.topbar');
+  if (topbar) {
+    new ResizeObserver(() => {
+      const current = container.offsetHeight;
+      if (current > getGraphHMax()) applyGraphHeight(container, current);
+    }).observe(topbar);
+  }
 
   let dragging = false;
   let startY = 0;

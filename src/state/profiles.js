@@ -46,6 +46,7 @@ export const SETTINGS_REGISTRY = [
   { id: 'theme',              key: 'neon-equalizer:theme',                      type: 'string',  fallback: '',    scope: 'app',     label: 'Theme' },
   { id: 'helpMode',           key: 'neon-equalizer:help-mode',                  type: 'string',  fallback: '',    scope: 'app',     label: 'Help mode' },
   { id: 'uiZoom',             key: 'neonEqUiZoom',                              type: 'number',  fallback: null,  scope: 'app',     label: 'UI zoom' },
+  { id: 'toolbarLayout',      key: 'neon-equalizer:toolbar-layout',              type: 'string',  fallback: 'wrap', scope: 'app',     label: 'Toolbar layout' },
   { id: 'graphHeight',        key: 'neonEqGraphH',                              type: 'number',  fallback: null,  scope: 'app',     label: 'Graph height' },
   { id: 'panelCollapsed',     key: 'neonEqPanelCollapsed',                      type: 'boolean', fallback: false, scope: 'app',     label: 'Panel collapsed' },
 ];
