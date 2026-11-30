@@ -1775,10 +1775,30 @@ export class FrequencyGraph {
   _showTooltip(x, y, freq, db, extraText = null) {
     if (!this.tooltip) return;
     this.tooltip.style.display = 'flex';
-    this.tooltip.style.left = (x + 16) + 'px';
-    this.tooltip.style.top = (y - 30) + 'px';
+    this.tooltip.style.width = 'max-content';
     this.tooltip.querySelector('.tooltip-freq').textContent = formatFreq(freq);
     this.tooltip.querySelector('.tooltip-gain').textContent = extraText || `${db >= 0 ? '+' : ''}${db.toFixed(1)} dB`;
+
+    // Use viewport pixels for edge detection, then convert to the overlay's
+    // local CSS coordinates. This also works with the corrected Draw canvas.
+    const overlay = this.overlay.getBoundingClientRect();
+    const scaleX = overlay.width / (this.overlay.clientWidth || 1) || 1;
+    const scaleY = overlay.height / (this.overlay.clientHeight || 1) || 1;
+    const tip = this.tooltip.getBoundingClientRect();
+    const px = overlay.left + x * overlay.width / (this.width || 1);
+    const py = overlay.top + y * overlay.height / (this.height || 1);
+    const margin = 4;
+    const leftEdge = Math.max(0, overlay.left) + margin;
+    const rightEdge = Math.min(window.innerWidth, overlay.right) - margin;
+    const topEdge = Math.max(0, overlay.top) + margin;
+    const bottomEdge = Math.min(window.innerHeight, overlay.bottom) - margin;
+    const right = px + 16 * scaleX;
+    const above = py - 30 * scaleY;
+    const left = right + tip.width <= rightEdge ? right : px - 16 * scaleX - tip.width;
+    const top = above >= topEdge ? above : py + 12 * scaleY;
+    const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+    this.tooltip.style.left = `${(clamp(left, leftEdge, rightEdge - tip.width) - overlay.left) / scaleX}px`;
+    this.tooltip.style.top = `${(clamp(top, topEdge, bottomEdge - tip.height) - overlay.top) / scaleY}px`;
   }
 
   _hideTooltip() {

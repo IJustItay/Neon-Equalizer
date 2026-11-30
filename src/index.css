@@ -2999,6 +2999,25 @@ kbd {
   text-transform: uppercase;
   letter-spacing: 0;
 }
+#btn-help-mode.active,
+#btn-help-mode.active:hover {
+  background: #d71930;
+  color: #fff;
+}
+.help-mode-heading {
+  background: #d71930;
+  color: #fff;
+  border-radius: var(--radius-xs);
+  padding: 3px 7px;
+  margin-bottom: 5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.help-mode-exit {
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
 body.help-mode [data-help] {
   outline: 1px solid rgba(0,212,255,0.34);
   outline-offset: 2px;
