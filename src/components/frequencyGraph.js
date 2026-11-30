@@ -94,14 +94,17 @@ export class FrequencyGraph {
   }
 
   _setupCanvas() {
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.canvas.width = rect.width * this._dpr;
-    this.canvas.height = rect.height * this._dpr;
-    this.canvas.style.width = rect.width + 'px';
-    this.canvas.style.height = rect.height + 'px';
+    // Layout dimensions are unzoomed CSS pixels; bounding rectangles are zoomed.
+    const width = this.overlay.clientWidth;
+    const height = this.overlay.clientHeight;
+    this._dpr = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(width * this._dpr);
+    this.canvas.height = Math.round(height * this._dpr);
+    this.canvas.style.width = width + 'px';
+    this.canvas.style.height = height + 'px';
     this.ctx.scale(this._dpr, this._dpr);
-    this.width = rect.width;
-    this.height = rect.height;
+    this.width = width;
+    this.height = height;
   }
 
   resize() {
@@ -1423,11 +1426,18 @@ export class FrequencyGraph {
     }
   }
 
+  // Convert viewport coordinates to the same logical pixels used by the canvas.
+  _eventPoint(event) {
+    const rect = this.overlay.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * this.width / (rect.width || 1),
+      y: (event.clientY - rect.top) * this.height / (rect.height || 1),
+    };
+  }
+
   // Mouse handlers
   _onMouseMove(e) {
-    const rect = this.overlay.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const { x, y } = this._eventPoint(e);
     this.mousePos = { x, y };
 
     if (this.drawMode) {
@@ -1507,9 +1517,7 @@ export class FrequencyGraph {
 
   _onMouseDown(e) {
     if (e.button !== 0) return;
-    const rect = this.overlay.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const { x, y } = this._eventPoint(e);
 
     if (this.drawMode) {
       if (!this._isInsidePlot(x, y)) return;
@@ -1631,8 +1639,7 @@ export class FrequencyGraph {
   _touchPoint(e) {
     const touch = e.touches?.[0] || e.changedTouches?.[0];
     if (!touch) return null;
-    const rect = this.overlay.getBoundingClientRect();
-    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+    return this._eventPoint(touch);
   }
 
   _onTouchStart(e) {
@@ -1664,9 +1671,7 @@ export class FrequencyGraph {
   }
 
   _onWheel(e) {
-    const rect = this.overlay.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const { x, y } = this._eventPoint(e);
     if (!this._isInsidePlot(x, y)) return;
 
     e.preventDefault();
@@ -1686,16 +1691,12 @@ export class FrequencyGraph {
   }
 
   _onDoubleClick(e) {
-    const rect = this.overlay.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const { x, y } = this._eventPoint(e);
     if (!this.hoveredFilter && this._isInsidePlot(x, y)) this.resetView();
   }
 
   _onContextMenu(e) {
-    const rect = this.overlay.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const { x, y } = this._eventPoint(e);
     const filter = this.hoveredFilter || this._findFilterAt(x, y, 18);
     if (!filter) return;
     e.preventDefault();
