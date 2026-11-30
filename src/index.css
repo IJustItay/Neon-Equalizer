@@ -748,6 +748,11 @@ body.panel-collapsed .graph-resize-handle { display: none; }
   position: relative;
   flex: 0 0 auto;
 }
+#graph-autozoom {
+  height: 31px;
+  min-width: 50px;
+  padding: 0 9px;
+}
 .graph-popover > summary {
   height: 31px;
   min-width: 50px;
