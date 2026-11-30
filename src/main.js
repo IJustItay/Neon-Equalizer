@@ -2573,7 +2573,11 @@ async function importGraphicEQResponse() {
 async function importPeaceProfiles() {
   if (!window.apoAPI) return showToast('Peace import requires the desktop app', 'warning');
   try {
-    const files = await window.apoAPI.selectFile({ multiple: true, filters: [{ name: 'Peace profiles', extensions: ['peace'] }] });
+    const files = await window.apoAPI.selectFile({
+      multiple: true,
+      startInAPO: true,
+      filters: [{ name: 'Peace profiles', extensions: ['peace'] }]
+    });
     if (!files) return;
     let count = 0;
     const notes = [];

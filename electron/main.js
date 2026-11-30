@@ -1033,6 +1033,7 @@ handleApp('write-config', async (event, filePath, content) => {
 
 handleApp('select-file', async (event, options) => {
   const result = await dialog.showOpenDialog(mainWindow, {
+    defaultPath: options?.startInAPO ? (getAPOConfigPath() || undefined) : undefined,
     properties: options?.multiple === true ? ['openFile', 'multiSelections'] : ['openFile'],
     filters: options?.filters || [
       { name: 'Audio Files', extensions: ['wav', 'flac', 'ogg', 'mp3'] },
