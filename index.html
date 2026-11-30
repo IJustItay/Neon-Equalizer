@@ -160,15 +160,15 @@
         <option value="corrected">corrected</option>
         <option value="eq">eq</option>
       </select>
-      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-measurement" data-curve="measurement" title="Show/hide Measurement — also selects it for offset">FR</button>
-      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-target" data-curve="target" title="Show/hide Target — also selects it for offset">Tgt</button>
-      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-corrected" data-curve="corrected" title="Show/hide Corrected — also selects it for offset">Corr</button>
-      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-eq" data-curve="eq" title="Show/hide EQ curve — also selects it for offset">EQ</button>
+      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-measurement" data-curve="measurement" title="Measurement — Left click: Select; Right click: Select and toggle visibility">FR</button>
+      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-target" data-curve="target" title="Target — Left click: Select; Right click: Select and toggle visibility">Tgt</button>
+      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-corrected" data-curve="corrected" title="Corrected — Left click: Select; Right click: Select and toggle visibility">Corr</button>
+      <button class="graph-ctrl graph-ctrl-wide gcv-btn active" id="gcv-eq" data-curve="eq" title="EQ curve — Left click: Select; Right click: Select and toggle visibility">EQ</button>
       <button class="graph-ctrl graph-ctrl-wide" id="graph-curve-hide" title="Hide or show selected curve">Hide</button>
       <button class="graph-ctrl graph-ctrl-wide" id="graph-offset-down" title="Move selected curve down 1 dB">-1</button>
       <button class="graph-ctrl graph-ctrl-wide" id="graph-offset-up" title="Move selected curve up 1 dB">+1</button>
       <button class="graph-ctrl" id="graph-offset-reset" title="Reset selected curve offset">0</button>
-      <span class="graph-offset-status" id="graph-offset-status">FR +0.0</span>
+      <span class="graph-offset-status" id="graph-offset-status" aria-live="polite">+0.0 dB</span>
       <span class="graph-normalize-source" id="graph-normalize-source">Global</span>
       <div class="graph-divider"></div>
       <button class="graph-ctrl graph-ctrl-wide" id="graph-draw-eq" title="Draw a GraphicEQ curve directly on the graph">Draw</button>

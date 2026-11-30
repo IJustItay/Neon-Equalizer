@@ -866,6 +866,37 @@ body.panel-collapsed .graph-resize-handle { display: none; }
   white-space: nowrap;
 }
 .graph-popover-panel #graph-offset-curve { display: none !important; }
+.graph-curve-popover .graph-popover-panel {
+  width: 320px;
+  max-width: min(320px, calc(100vw - 28px));
+}
+.graph-curve-popover .graph-curve-visible-row .graph-popover-controls,
+.graph-curve-popover .graph-curve-offset-row .graph-popover-controls {
+  flex-wrap: nowrap;
+}
+.graph-curve-popover .graph-curve-visible-row .gcv-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 3px;
+}
+.graph-curve-popover .gcv-btn.selected {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -3px;
+  font-weight: 700;
+}
+.graph-curve-popover .gcv-btn.selected.is-hidden {
+  opacity: 1;
+  color: var(--text-muted);
+}
+.graph-curve-popover .graph-offset-status {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 58px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
 .ui-compact .graph-controls { max-width: min(500px, calc(100% - 210px)); }
 .ui-compact .graph-popover > summary { min-width: 45px; padding-inline: 8px; }
 .ui-very-compact .graph-controls { max-width: calc(100% - 170px); }
