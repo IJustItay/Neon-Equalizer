@@ -314,11 +314,16 @@ function initHelpSystem() {
   const btn = document.getElementById('btn-help-mode');
   const popover = document.getElementById('help-popover');
 
-  const setEnabled = (next) => {
-    enabled = Boolean(next);
+  const syncIndicator = () => {
     document.body.classList.toggle('help-mode', enabled);
     btn?.classList.toggle('active', enabled);
-    if (btn) btn.title = enabled ? 'Help mode is on' : 'Explain buttons';
+    btn?.setAttribute('aria-pressed', String(enabled));
+    if (btn) btn.title = enabled ? 'Help mode active — click or press Escape to exit' : 'Explain buttons';
+  };
+
+  const setEnabled = (next) => {
+    enabled = Boolean(next);
+    syncIndicator();
     safeLocalStorageSet(HELP_MODE_KEY, enabled ? '1' : '0');
     if (!enabled) hideControlHelp();
     showToast(enabled ? 'Help mode on: click any control for a simple explanation' : 'Help mode off', 'info');
@@ -327,11 +332,11 @@ function initHelpSystem() {
   btn?.addEventListener('click', (event) => {
     event.stopPropagation();
     setEnabled(!enabled);
+    if (enabled) showControlHelp(null, popover, event);
   });
 
   annotateControlsWithHelp();
-  document.body.classList.toggle('help-mode', enabled);
-  btn?.classList.toggle('active', enabled);
+  syncIndicator();
 
   let annotateQueued = false;
   const queueAnnotate = () => {
@@ -344,18 +349,47 @@ function initHelpSystem() {
   };
   new MutationObserver(queueAnnotate).observe(document.body, { childList: true, subtree: true });
 
+  let lastTarget;
+  const updateHelp = (event) => {
+    if (!enabled || !popover) return;
+    const target = event.target.closest?.('[data-help]') || null;
+    // Avoid rebuilding the tooltip on every pointer move.
+    if (target !== lastTarget || popover.style.display === 'none') {
+      showControlHelp(target, popover, event);
+      lastTarget = target;
+    } else {
+      positionControlHelp(popover, event);
+    }
+  };
+  document.addEventListener('pointermove', updateHelp, { passive: true });
+  // The graph updates its tooltip on mousemove, after pointermove.
+  document.getElementById('graph-overlay')?.addEventListener('mousemove', (event) => {
+    if (enabled && popover?.style.display === 'block') positionControlHelp(popover, event);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => {
+    lastTarget = undefined;
+    if (enabled) hideControlHelp();
+  });
+
   document.addEventListener('click', (event) => {
     if (!enabled) return;
-    const target = event.target.closest('[data-help]');
+    const target = event.target.closest?.('[data-help]');
     if (!target || target.id === 'btn-help-mode') return;
     event.preventDefault();
     event.stopPropagation();
-    showControlHelp(target, popover);
+    showControlHelp(target, popover, event);
+    lastTarget = target;
   }, true);
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && enabled) hideControlHelp();
-  });
+    if (event.key === 'Escape' && enabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      setEnabled(false);
+      if (document.activeElement === btn) btn.blur();
+      lastTarget = undefined;
+    }
+  }, true);
 }
 
 function annotateControlsWithHelp(root = document) {
@@ -420,22 +454,62 @@ function getABHelp(action) {
   return map[action] || 'Use A/B compare to test two EQ versions quickly.';
 }
 
-function showControlHelp(target, popover) {
-  if (!target || !popover) return;
-  const name = getControlName(target);
-  const help = target.dataset.help || getControlHelp(target);
-  popover.innerHTML = `<strong>${escapeHtml(name)}</strong>${escapeHtml(help)}`;
+function showControlHelp(target, popover, event) {
+  if (!popover) return;
+  const name = target ? getControlName(target) : '';
+  const help = target ? (target.dataset.help || getControlHelp(target)) : '';
+  popover.innerHTML = `<div class="help-mode-heading">Help mode active</div>${help ? `<strong>${escapeHtml(name)}</strong>${escapeHtml(help)}` : ''}<div class="help-mode-exit">Press Esc or click ? to exit.</div>`;
   popover.style.display = 'block';
-  const rect = target.getBoundingClientRect();
-  const gap = 10;
-  const maxLeft = Math.max(8, window.innerWidth - popover.offsetWidth - 8);
-  const left = Math.min(Math.max(8, rect.left), maxLeft);
-  const below = rect.bottom + gap;
-  const top = below + popover.offsetHeight < window.innerHeight
-    ? below
-    : Math.max(8, rect.top - popover.offsetHeight - gap);
-  popover.style.left = `${left}px`;
-  popover.style.top = `${top}px`;
+  positionControlHelp(popover, event);
+}
+
+function positionControlHelp(popover, event) {
+  // Pointer and viewport coordinates are in screen CSS pixels; fixed
+  // positioning inside the zoomed document uses unzoomed CSS pixels.
+  const zoom = getCurrentUiZoomScale();
+  const rect = popover.getBoundingClientRect();
+  const gap = 14;
+  const margin = 8;
+  const x = event.clientX;
+  const y = event.clientY;
+  const clampX = (value) => Math.max(margin, Math.min(value, window.innerWidth - rect.width - margin));
+  const clampY = (value) => Math.max(margin, Math.min(value, window.innerHeight - rect.height - margin));
+  const right = x + gap;
+  const left = x - gap - rect.width;
+  const below = y + gap;
+  const above = y - gap - rect.height;
+  const preferredX = right + rect.width <= window.innerWidth - margin ? right : left;
+  const preferredY = below + rect.height <= window.innerHeight - margin ? below : above;
+  let px = clampX(preferredX);
+  let py = clampY(preferredY);
+
+  // Keep the graph's live frequency/gain tooltip unobstructed.
+  const graphTooltip = document.getElementById('graph-tooltip');
+  if (graphTooltip && getComputedStyle(graphTooltip).display !== 'none') {
+    const graph = graphTooltip.getBoundingClientRect();
+    if (graph.width && graph.height) {
+      const clearance = 6;
+      const overlaps = (cx, cy) => cx < graph.right + clearance
+        && cx + rect.width > graph.left - clearance
+        && cy < graph.bottom + clearance
+        && cy + rect.height > graph.top - clearance;
+      if (overlaps(px, py)) {
+        const candidates = [
+          [left, preferredY], [preferredX, below], [preferredX, above],
+          [right, below], [left, below], [right, above], [left, above],
+          [graph.left - clearance - rect.width, preferredY],
+          [graph.right + clearance, preferredY],
+          [preferredX, graph.bottom + clearance],
+          [preferredX, graph.top - clearance - rect.height],
+        ];
+        const free = candidates.map(([cx, cy]) => [clampX(cx), clampY(cy)])
+          .find(([cx, cy]) => !overlaps(cx, cy));
+        if (free) [px, py] = free;
+      }
+    }
+  }
+  popover.style.left = `${px / zoom}px`;
+  popover.style.top = `${py / zoom}px`;
 }
 
 function hideControlHelp() {
