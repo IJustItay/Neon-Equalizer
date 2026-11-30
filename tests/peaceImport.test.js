@@ -26,7 +26,8 @@ describe('Peace peak filter profile import', () => {
     const { config, warnings } = parsePeaceProfile('\uFEFF' + sample);
     expect(config.preamp).toBe(0.7);
     expect(config.filters.map(f => [f.frequency,f.gain,f.q,f.channel])).toEqual([[100,0,1.41,'all'],[2000,-3.5,2,'all']]);
-    expect(warnings).toContain('Ignored setting: stereo balance');
+    expect(config.balance).toBe(-6);
+    expect(warnings).toContain('Peace stereo balance converted to Neon attenuation only; channel mixing is not imported');
     const round = parseConfig(serializeConfig(config));
     expect(round.filters.map(f => [f.frequency,f.gain,f.q,f.channel])).toEqual(config.filters.map(f => [f.frequency,f.gain,f.q,f.channel]));
   });
@@ -48,4 +49,20 @@ it('imports typed filters, disabled filters and crossover sections', () => {
   expect(config.filters[1].q).toBeCloseTo(Math.SQRT1_2, 9);
   expect(config.filters[2].type).toBe('LSC');
   expect(parseConfig(serializeConfig(config)).filters[2].q).toBeCloseTo(config.filters[2].q, 8);
+});
+
+
+describe('Peace stereo balance conversion', () => {
+  const flat = '[Frequencies]\nFrequency1=1000\n[General]\n';
+  it.each([[undefined, 0], [0, 0], [0.25, 6], [-0.1, -2], [0.5, 12], [-0.5, -12]])('converts %s to %s dB and preserves it on round-trip', (value, expected) => {
+    const { config, warnings } = parsePeaceProfile(flat + (value === undefined ? '' : `Stereo Balance=${value}`));
+    expect(config.balance).toBe(expected);
+    expect(parseConfig(serializeConfig(config)).balance).toBe(expected);
+    expect(warnings.some(w => w.includes('channel mixing'))).toBe(expected !== 0);
+    expect(warnings.some(w => w.includes('limited to 12 dB'))).toBe(Math.abs(value) === 0.5);
+  });
+  it('rejects invalid balance values', () => {
+    expect(() => parsePeaceProfile(flat + 'Stereo Balance=0.6')).toThrow();
+    expect(() => parsePeaceProfile(flat + 'Stereo Balance=bad')).toThrow();
+  });
 });

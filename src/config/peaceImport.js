@@ -1,4 +1,5 @@
 import { parseConfig } from './parser.js';
+import { normalizeBalance } from '../dsp/balance.js';
 
 // Peace stores sliders in sparse, numbered INI sections.
 // Do not execute arbitrary Peace commands or infer undocumented filter types.
@@ -36,7 +37,7 @@ export function parsePeaceProfile(text) {
     }
   }
   for (const key of sections.get('general')?.keys() || []) {
-    if (!['description','configuration icon','preamp'].includes(key)) warnings.push(`Ignored setting: ${key}`);
+    if (!['description','configuration icon','preamp','stereo balance'].includes(key)) warnings.push(`Ignored setting: ${key}`);
   }
   const preamp = num(get('general','preamp'), 0);
   if (preamp < -30 || preamp > 15) warnings.push('Preamp outside Neon slider range');
@@ -107,6 +108,17 @@ export function parsePeaceProfile(text) {
     }
   }
   const config = parseConfig(commands.join('\n'));
+  const peaceBalance = num(get('general', 'stereo balance'), 0);
+  if (Math.abs(peaceBalance) > 0.5) throw new Error('Peace stereo balance outside supported range');
+  if (peaceBalance !== 0) {
+    const gain = 1 - 2 * Math.abs(peaceBalance);
+    const attenuation = gain === 0 ? Infinity : -20 * Math.log10(gain);
+    config.balance = normalizeBalance(Math.sign(peaceBalance) * Math.min(12, attenuation));
+    warnings.push('Peace stereo balance converted to Neon attenuation only; channel mixing is not imported');
+    if (attenuation > 12) warnings.push('Peace stereo balance exceeds Neon range; limited to 12 dB');
+  } else {
+    config.balance = 0;
+  }
   if (!config.filters.length) throw new Error('No Peace filters found');
   return { config, warnings };
 }
