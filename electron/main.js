@@ -1009,7 +1009,9 @@ handleApp('read-config', async (event, filePath) => {
     if (!fs.existsSync(configPath)) {
       return { error: 'Config file not found', path: configPath };
     }
-    const content = fs.readFileSync(configPath, 'utf8');
+    const bytes = fs.readFileSync(configPath);
+    const content = /\.peace$/i.test(configPath) && bytes[0] === 0xff && bytes[1] === 0xfe
+      ? bytes.subarray(2).toString('utf16le') : bytes.toString('utf8');
     return { content, path: configPath };
   } catch (e) {
     return { error: e.message };
@@ -1031,7 +1033,8 @@ handleApp('write-config', async (event, filePath, content) => {
 
 handleApp('select-file', async (event, options) => {
   const result = await dialog.showOpenDialog(mainWindow, {
-    properties: ['openFile'],
+    defaultPath: options?.startInAPO ? (getAPOConfigPath() || undefined) : undefined,
+    properties: options?.multiple === true ? ['openFile', 'multiSelections'] : ['openFile'],
     filters: options?.filters || [
       { name: 'Audio Files', extensions: ['wav', 'flac', 'ogg', 'mp3'] },
       { name: 'Config Files', extensions: ['txt', 'cfg'] },
@@ -1039,6 +1042,10 @@ handleApp('select-file', async (event, options) => {
     ]
   });
   if (result.canceled) return null;
+  if (options?.multiple === true) {
+    result.filePaths.forEach(approveConfigPath);
+    return result.filePaths;
+  }
   approveConfigPath(result.filePaths[0]);
   return result.filePaths[0];
 });
