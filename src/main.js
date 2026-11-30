@@ -1138,7 +1138,7 @@ function initGraphToolbarLayout() {
     { label: 'Offset', ids: ['graph-offset-curve', 'graph-curve-hide', 'graph-offset-down', 'graph-offset-up', 'graph-offset-reset', 'graph-offset-status'] },
   ]);
   const actions = makeGroup('actions', ['graph-draw-eq', 'graph-load-meas', 'graph-screenshot', 'graph-reset']);
-  toolbar.replaceChildren(primary, viewMenu, curveMenu, actions);
+  toolbar.replaceChildren(primary, viewMenu, byId('graph-autozoom'), curveMenu, actions);
 
   document.addEventListener('click', (event) => {
     if (toolbar.contains(event.target)) return;
@@ -1168,6 +1168,15 @@ function initGraph() {
   };
 
   // Graph controls
+  const autoZoomBtn = document.getElementById('graph-autozoom');
+  const syncAutoZoom = (enabled) => {
+    autoZoomBtn.classList.toggle('active', enabled);
+    autoZoomBtn.setAttribute('aria-pressed', String(enabled));
+    safeLocalStorageSet('neon.graph.autoZoom', enabled ? '1' : '0');
+  };
+  freqGraph.onAutoZoomChange = syncAutoZoom;
+  freqGraph.setAutoZoom(safeLocalStorageGet('neon.graph.autoZoom') !== '0');
+  autoZoomBtn.addEventListener('click', () => freqGraph.setAutoZoom(!freqGraph.autoZoom));
   document.getElementById('graph-show-combined').addEventListener('click', () => {
     freqGraph.showIndividual = false;
     document.getElementById('graph-show-combined').classList.add('active');
@@ -1181,12 +1190,15 @@ function initGraph() {
     freqGraph.render();
   });
   document.getElementById('graph-zoom-in').addEventListener('click', () => {
+    freqGraph.setAutoZoom(false);
     const r = freqGraph.dbRange;
-    if (r.max - r.min > 10) { r.min += 5; r.max -= 5; freqGraph.render(); }
+    const step = Math.min(5, Math.max(0, (r.max - r.min - 3) / 2));
+    if (step > 0) { freqGraph._setDbView(r.min + step, r.max - step); freqGraph.render(); }
   });
   document.getElementById('graph-zoom-out').addEventListener('click', () => {
-    freqGraph.dbRange.min = Math.max(-60, freqGraph.dbRange.min - 5);
-    freqGraph.dbRange.max = Math.min(60, freqGraph.dbRange.max + 5);
+    freqGraph.setAutoZoom(false);
+    const r = freqGraph.dbRange;
+    freqGraph._setDbView(r.min - 5, r.max + 5);
     freqGraph.render();
   });
   document.getElementById('graph-reset').addEventListener('click', () => {
@@ -1254,6 +1266,7 @@ function initGraph() {
   // ── Y-axis scale cycle (±30 → ±20 → ±40 → ±15) ───────────────
   const yScaleBtn = document.getElementById('graph-yscale');
   yScaleBtn.addEventListener('click', () => {
+    freqGraph.setAutoZoom(false);
     const label = freqGraph.cycleDbRange();
     yScaleBtn.title = `Y-axis: ${label}`;
   });

@@ -22,6 +22,8 @@ export class FrequencyGraph {
 
     this.padding = { top: 62, right: 36, bottom: 44, left: 64 };
     this.showIndividual = false;
+    this.autoZoom = true;
+    this.onAutoZoomChange = null;
     this.dbRange = { min: MIN_DB, max: MAX_DB };
     this.viewFreqRange = { min: MIN_FREQ, max: MAX_FREQ };
 
@@ -850,8 +852,84 @@ export class FrequencyGraph {
     this._animFrame = requestAnimationFrame(() => this._draw());
   }
 
+  setAutoZoom(enabled) {
+    this.autoZoom = Boolean(enabled);
+    this.onAutoZoomChange?.(this.autoZoom);
+    this.render();
+  }
+
+  _fitDbView() {
+    if (!this.autoZoom || this.dragFilter || this.isDrawingEQ || this.isPanning) return;
+    let min = 0, max = 0;
+    const add = db => {
+      if (!Number.isFinite(db)) return;
+      min = Math.min(min, db);
+      max = Math.max(max, db);
+    };
+    const range = this._getFreqView();
+    const visible = f => f >= range.min && f <= range.max;
+    const addCurve = data => {
+      if (!data?.freq) return;
+      for (let i = 0; i < data.freq.length; i++) {
+        if (visible(data.freq[i])) add(data.spl[i]);
+      }
+    };
+    if (this.curveVisibility.eq) {
+      const offset = this.curveOffsets.eq || 0;
+      const n = Math.max(1, Math.ceil((this.width - this.padding.left - this.padding.right) / 2));
+      const sample = f => {
+        add(this._calcCombinedResponse(f) + offset);
+        if (this.showIndividual) for (const filter of this.filters) {
+          if (filter.enabled) add(this._calcFilterResponse(filter, f) + offset);
+        }
+      };
+      for (let i = 0; i <= n; i++) sample(range.min * Math.pow(range.max / range.min, i / n));
+      for (const filter of this.filters) {
+        if (filter.enabled && visible(filter.frequency)) {
+          sample(filter.frequency);
+          // Filter nodes remain visible even in combined view.
+          add(this._calcFilterResponse(filter, filter.frequency) + offset);
+        }
+      }
+      for (const band of this.graphicEQ?.bands || []) if (visible(band.frequency)) sample(band.frequency);
+    }
+    if (this.prefBoundsVisible && this.prefBoundsData) {
+      addCurve(this.prefBoundsData.upper);
+      addCurve(this.prefBoundsData.lower);
+    }
+    const target = this.smoothing !== 'none' ? this._smoothCurve(this.targetData) : this.targetData;
+    const meas = this.smoothing !== 'none' ? this._smoothCurve(this.measurementData) : this.measurementData;
+    const baseline = this.baselineMode === 'target' ? target : this.baselineMode === 'measurement' ? meas : null;
+    if (this.curveVisibility.target) addCurve(this._displayCurve(target, 'target', baseline));
+    if (this.curveVisibility.measurement) addCurve(this._displayCurve(meas, 'measurement', baseline));
+    if (this.curveVisibility.corrected && meas && this.filters.length) {
+      const corrected = { freq: meas.freq, spl: meas.freq.map((f, i) => {
+        let s = meas.spl[i];
+        for (const filter of this.filters) if (!filter.isEffect) s += this._calcFilterResponse(filter, f);
+        return s + this._calcGraphicResponse(f);
+      }) };
+      addCurve(this._displayCurve(corrected, 'corrected', baseline));
+    }
+    if (this.showDelta && meas && target && this.getCurveCompatibility().ok) {
+      const aligned = this._alignTargetToMeasurement(meas, target);
+      for (let i = 0; i < meas.freq.length; i++) if (visible(meas.freq[i])) {
+        add(meas.spl[i] - this._interpolateSplAt(aligned, meas.freq[i]));
+      }
+    }
+    const margin = Math.max(0, (max - min) * 0.1);
+    min -= margin;
+    max += margin;
+    if (max - min < 6) {
+      const extra = (6 - (max - min)) / 2;
+      min -= extra;
+      max += extra;
+    }
+    this._setDbView(Math.floor(min), Math.ceil(max));
+  }
+
   _draw() {
     this._animFrame = null;
+    this._fitDbView();
     const ctx = this.ctx;
     const w = this.width;
     const h = this.height;
@@ -1553,6 +1631,7 @@ export class FrequencyGraph {
     this.dragFilter = null;
     this.isPanning = false;
     this.panStart = null;
+    this.render();
     this.overlay.style.cursor = this.hoveredFilter ? 'grab' : (this._isInsidePlot(this.mousePos.x, this.mousePos.y) ? 'move' : 'crosshair');
   }
 
@@ -1749,6 +1828,7 @@ export class FrequencyGraph {
 
     const dbSpan = this.panStart.dbRange.max - this.panStart.dbRange.min;
     const dbShift = (dy / plotH) * dbSpan;
+    if (dy !== 0 && this.autoZoom) this.setAutoZoom(false);
     this._setDbView(this.panStart.dbRange.min + dbShift, this.panStart.dbRange.max + dbShift);
     this.render();
   }
@@ -1765,6 +1845,7 @@ export class FrequencyGraph {
   }
 
   _zoomDbAt(y, factor) {
+    if (this.autoZoom) this.setAutoZoom(false);
     const anchor = this.yToDb(y);
     this._setDbView(
       anchor + (this.dbRange.min - anchor) * factor,
