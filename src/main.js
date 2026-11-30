@@ -1134,9 +1134,11 @@ function initGraphToolbarLayout() {
     { label: 'Zoom', ids: ['graph-zoom-in', 'graph-zoom-out'] },
   ]);
   const curveMenu = makeMenu('Curve', [
-    { label: 'Visible', ids: ['gcv-measurement', 'gcv-target', 'gcv-corrected', 'gcv-eq'] },
-    { label: 'Offset', ids: ['graph-offset-curve', 'graph-curve-hide', 'graph-offset-down', 'graph-offset-up', 'graph-offset-reset', 'graph-offset-status'] },
+    { label: 'Select', ids: ['gcv-measurement', 'gcv-target', 'gcv-corrected', 'gcv-eq'], className: 'graph-curve-visible-row' },
+    { label: 'Offset', ids: ['graph-offset-curve', 'graph-offset-down', 'graph-offset-status', 'graph-offset-up', 'graph-offset-reset'], className: 'graph-curve-offset-row' },
+    { label: 'Action', ids: ['graph-curve-hide'] },
   ]);
+  curveMenu.classList.add('graph-curve-popover');
   const actions = makeGroup('actions', ['graph-draw-eq', 'graph-load-meas', 'graph-screenshot', 'graph-reset']);
   toolbar.replaceChildren(primary, viewMenu, curveMenu, actions);
 
@@ -1332,7 +1334,6 @@ function initGraph() {
     corrected: 'Corrected',
     eq: 'EQ curve',
   };
-  const curveShortLabels = { measurement: 'FR', target: 'Tgt', corrected: 'Corr', eq: 'EQ' };
   const syncCurveDisplayControls = () => {
     const selectedCurve = curveSel?.value || 'measurement';
     ['measurement', 'target', 'corrected', 'eq'].forEach(curve => {
@@ -1342,7 +1343,8 @@ function initGraph() {
         btn.classList.toggle('active', visible);
         btn.classList.toggle('selected', curve === selectedCurve);
         btn.classList.toggle('is-hidden', !visible);
-        btn.title = `${visible ? 'Hide' : 'Show'} ${curveLabels[curve] || curve} — click to toggle; also selects for offset`;
+        btn.title = `${curveLabels[curve] || curve} (${visible ? 'visible' : 'hidden'}) — Left click: Select; Right click: Select and toggle visibility`;
+        btn.setAttribute('aria-pressed', String(curve === selectedCurve));
       }
     });
     if (curveSel) {
@@ -1358,7 +1360,7 @@ function initGraph() {
       if (offsetDown) offsetDown.title = `Move ${label} down 1 dB (${offset >= 0 ? '+' : ''}${offset.toFixed(1)} dB)`;
       if (offsetUp) offsetUp.title = `Move ${label} up 1 dB (${offset >= 0 ? '+' : ''}${offset.toFixed(1)} dB)`;
       if (offsetReset) offsetReset.title = `Reset ${label} offset`;
-      if (offsetStatus) offsetStatus.textContent = `${curveShortLabels[curve] || label} ${offset >= 0 ? '+' : ''}${offset.toFixed(1)}`;
+      if (offsetStatus) offsetStatus.textContent = `${offset >= 0 ? '+' : ''}${offset.toFixed(1)} dB`;
     }
     baselineSel?.classList.toggle('active', freqGraph.baselineMode !== 'none');
   };
@@ -1368,21 +1370,26 @@ function initGraph() {
     updateGraphLegend();
   });
   curveSel?.addEventListener('change', syncCurveDisplayControls);
-  document.querySelectorAll('.gcv-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const curve = btn.dataset.curve;
-      if (curveSel) curveSel.value = curve;
-      syncCurveDisplayControls();
-      updateGraphLegend();
-    });
-  });
-  hideBtn?.addEventListener('click', () => {
+  const toggleSelectedCurve = () => {
     const curve = curveSel?.value || 'measurement';
     const visible = freqGraph.toggleCurveVisible(curve);
     syncCurveDisplayControls();
     updateGraphLegend();
     showToast(`${curveLabels[curve] || curve} ${visible ? 'shown' : 'hidden'}`, 'info');
+  };
+  document.querySelectorAll('.gcv-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (curveSel) curveSel.value = btn.dataset.curve;
+      syncCurveDisplayControls();
+      updateGraphLegend();
+    });
+    btn.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      if (curveSel) curveSel.value = btn.dataset.curve;
+      toggleSelectedCurve();
+    });
   });
+  hideBtn?.addEventListener('click', toggleSelectedCurve);
   offsetDown?.addEventListener('click', () => {
     freqGraph.adjustCurveOffset(curveSel?.value || 'measurement', -1);
     syncCurveDisplayControls();
