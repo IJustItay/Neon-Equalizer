@@ -105,7 +105,7 @@
     "electron-builder": "^26.18.0",
     "electron-builder-squirrel-windows": "26.18.0",
     "sharp": "^0.35.5",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5",
     "wait-on": "^9.5.1"
   },
